@@ -17,6 +17,8 @@ const child_process = require('node:child_process');
 
 const SITE_REPO = 'https://github.com/samhippie/battle-factory.git';
 const AUTHOR = ['-c', 'user.name=Sam', '-c', 'user.email=2013799+samhippie@users.noreply.github.com'];
+/** The built files are committed exactly as they are, whatever core.autocrlf says */
+const RAW = ['-c', 'core.autocrlf=false'];
 
 const args = process.argv.slice(2);
 if (args.some(arg => arg !== '--push')) {
@@ -30,7 +32,8 @@ const SRC = path.join(CLIENT, 'play.pokemonshowdown.com');
 const OUT = path.resolve(CLIENT, '../battle-factory');
 
 function git(cwd, gitArgs, options = {}) {
-	return child_process.execFileSync('git', gitArgs, { cwd, encoding: 'utf8', ...options }).trim();
+	// with stdio: 'inherit', execFileSync returns null
+	return (child_process.execFileSync('git', gitArgs, { cwd, encoding: 'utf8', ...options }) || '').trim();
 }
 
 // say which source commits the site comes from; refuse uncommitted changes, so the site always
@@ -100,12 +103,12 @@ Built from app ${clientCommit} and simulator ${serverCommit}.
 `);
 console.log(`Copied ${files} files (${(bytes / 1024 / 1024).toFixed(1)} MB) to ${OUT}`);
 
-git(OUT, ['add', '-A']);
-if (!git(OUT, ['status', '--porcelain'])) {
+git(OUT, [...RAW, 'add', '-A']);
+if (!git(OUT, [...RAW, 'status', '--porcelain'])) {
 	console.log('The site is already up to date.');
 	process.exit(0);
 }
-git(OUT, [...AUTHOR, 'commit', '-q', '-m', `Deploy app ${clientCommit} and simulator ${serverCommit}`]);
+git(OUT, [...RAW, ...AUTHOR, 'commit', '-q', '-m', `Deploy app ${clientCommit} and simulator ${serverCommit}`]);
 console.log(`Committed: ${git(OUT, ['log', '--oneline', '-1'])}`);
 
 if (args.includes('--push')) {
