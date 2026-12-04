@@ -3,13 +3,11 @@
 /**
  * This script parses index.html and sets the version query string of each
  * resource to be the MD5 hash of that resource.
- * It also updates news and the learnsets-g6.js file.
  */
 
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import child_process from 'node:child_process';
-import { News } from '../lib/news.ts';
 import * as compiler from './compiler.mjs';
 
 process.chdir(import.meta.dirname + '/..');
@@ -125,10 +123,6 @@ if (process.argv[2] === 'full') {
 }
 
 compiledFiles += compiler.compileToDir(`play.pokemonshowdown.com/src`, `play.pokemonshowdown.com/js`, compileOpts);
-
-compiledFiles += compiler.compileToDir(`replay.pokemonshowdown.com/src`, `replay.pokemonshowdown.com/js`, compileOpts);
-
-compiledFiles += compiler.compileToDir(`teams.pokemonshowdown.com/src`, `teams.pokemonshowdown.com/js`, compileOpts);
 
 try {
 	fs.statSync('play.pokemonshowdown.com/data/text/en.js');
@@ -247,19 +241,9 @@ crossprotocolContents = cachebust(crossprotocolContents, 'play.pokemonshowdown.c
 let replayEmbedContents = fs.readFileSync('play.pokemonshowdown.com/js/replay-embed.js', UTF8);
 replayEmbedContents = replayEmbedContents.replace(/play\.pokemonshowdown\.com/g, routes.client);
 
-process.stdout.write("and news... ");
-let newsid = 0;
-let news = '[failed to retrieve news]';
-try {
-	const data = await News.read();
-	news = data.latest.slice(0, 2).map(id => News.renderEmbed(data.news[id])).join('');
-	newsid = data.latest[0] || 0;
-} catch (error) {
-	console.error('Failed to retrieve news:', error);
-}
-
+// this local build has no news feed
 function insertNews(html) {
-	return html.replace('<!-- newsid -->', newsid).replace('<!-- news -->', () => news);
+	return html.replace('<!-- newsid -->', '0').replace('<!-- news -->', '');
 }
 
 indexOldContents = insertNews(indexOldContents);
@@ -283,16 +267,5 @@ if (indexTestContents) {
 fs.writeFileSync('play.pokemonshowdown.com/caches/index-new.html', indexNewContents);
 fs.writeFileSync('play.pokemonshowdown.com/caches/crossprotocol.html', crossprotocolContents);
 fs.writeFileSync('play.pokemonshowdown.com/js/replay-embed.js', replayEmbedContents);
-
-let replaysContents = fs.readFileSync('replay.pokemonshowdown.com/index.php', UTF8);
-replaysContents = replaysContents.replace('<?php', "<?php\n\nchdir(dirname(__DIR__));");
-replaysContents = cachebust(replaysContents, 'replay.pokemonshowdown.com');
-fs.mkdirSync('replay.pokemonshowdown.com/caches', { recursive: true });
-fs.writeFileSync('replay.pokemonshowdown.com/caches/index.php', replaysContents);
-
-let teamsContents = fs.readFileSync('teams.pokemonshowdown.com/index.html', UTF8);
-teamsContents = cachebust(teamsContents, 'teams.pokemonshowdown.com');
-fs.mkdirSync('teams.pokemonshowdown.com/caches', { recursive: true });
-fs.writeFileSync('teams.pokemonshowdown.com/caches/index.html', teamsContents);
 
 console.log("DONE");
