@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<!--
+	The Battle Factory app. build-tools/update turns this into index.html, adding a cachebuster to
+	every local URL ending in `?`.
+-->
+<html><head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+	<title>Battle Factory</title>
+	<link rel="shortcut icon" href="favicon.ico?" />
+	<link rel="stylesheet" href="style/font-awesome.css?" />
+	<link rel="stylesheet" href="style/battle.css?" />
+	<link rel="stylesheet" href="style/client2.css?" />
+	<link rel="stylesheet" href="style/factory.css?" />
+	<link rel="prefetch" href="js/factory-worker.js?" id="factory-worker" />
+</head><body>
+	<div id="factory-app"><p class="factory-loading">Loading the Battle Factory&hellip;</p></div>
+
+	<script>
+		window.exports = window;
+		var Config = {
+			version: '0',
+			whitelist: [],
+			bannedHosts: [],
+			customcolors: {},
+			routes: {
+				root: 'pokemonshowdown.com',
+				// sprites, sounds and music come from Showdown
+				client: 'play.pokemonshowdown.com',
+				dex: 'dex.pokemonshowdown.com',
+				replays: 'replay.pokemonshowdown.com',
+				users: 'pokemonshowdown.com/users',
+				teams: 'teams.pokemonshowdown.com',
+			},
+		};
+	</script>
+	<script src="js/lib/ps-polyfill.js?"></script>
+	<script src="js/lib/preact.min.js?"></script>
+	<script src="js/lib/jquery-2.2.4.min.js?"></script>
+	<script src="js/lib/html-css-sanitizer-minified.js?"></script>
+	<script src="js/battle-sound.js?"></script>
+	<script src="js/battledata.js?"></script>
+	<script>
+		// art from Showdown, whatever protocol this page is served over; effects from the local fx/ folder
+		Dex.resourcePrefix = 'https://play.pokemonshowdown.com/';
+		Dex.fxPrefix = 'fx/';
+	</script>
+	<script src="https://play.pokemonshowdown.com/data/pokedex-mini.js"></script>
+	<script src="https://play.pokemonshowdown.com/data/pokedex-mini-bw.js"></script>
+	<script src="data/graphics.js?"></script>
+	<script src="data/pokedex.js?"></script>
+	<script src="data/moves.js?"></script>
+	<script src="data/items.js?"></script>
+	<script src="data/abilities.js?"></script>
+	<script src="data/typechart.js?"></script>
+	<script src="data/aliases.js?"></script>
+	<script src="js/battle-tooltips.js?"></script>
+	<script src="js/battle.js?"></script>
+	<script src="js/battle-choices.js?"></script>
+	<script src="js/factory-app.js?"></script>
+</body></html>

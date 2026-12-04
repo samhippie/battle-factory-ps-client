@@ -1,0 +1,112 @@
+#!/usr/bin/env node
+'use strict';
+
+/**
+ * Builds the Battle Factory's local parts from the simulator in ../pokemon-showdown:
+ *
+ * - data/{pokedex,moves,items,abilities,typechart,aliases}.js and data/text/en.js: the gen 9 data the
+ *   battle engine and tooltips read, so they always match the simulator.
+ * - js/factory-worker.js: the simulator, set pools, trainer AI and challenge logic, bundled for a web
+ *   worker (see ../pokemon-showdown/factory/worker.ts).
+ *
+ * Sprites, sounds and the sprite-size tables load from play.pokemonshowdown.com.
+ */
+
+const fs = require('node:fs');
+const path = require('node:path');
+const child_process = require('node:child_process');
+
+process.chdir(path.join(__dirname, '..'));
+
+const SERVER = path.resolve('../pokemon-showdown');
+const OUT = 'play.pokemonshowdown.com/';
+
+if (!fs.existsSync(`${SERVER}/factory/worker.ts`)) {
+	console.error(`The simulator wasn't found at ${SERVER}; this client needs the pokemon-showdown repo next to it.`);
+	process.exit(1);
+}
+
+process.stdout.write("Building the simulator... ");
+child_process.execSync('node build', { cwd: SERVER, stdio: ['ignore', 'ignore', 'inherit'] });
+console.log("DONE");
+
+function es3stringify(obj) {
+	const buf = JSON.stringify(obj);
+	return buf.replace(/"([A-Za-z][A-Za-z0-9]*)":/g, (fullMatch, key) => (
+		['return', 'new', 'delete'].includes(key) ? fullMatch : `${key}:`
+	));
+}
+
+/*********************************************************
+ * Data
+ *********************************************************/
+
+process.stdout.write("Building data... ");
+{
+	const { Dex } = require(`${SERVER}/dist/sim/dex`);
+	const data = table => require(`${SERVER}/dist/data/${table}`);
+	fs.mkdirSync(`${OUT}data/text`, { recursive: true });
+	const write = (file, contents) => fs.writeFileSync(`${OUT}data/${file}`, contents);
+
+	const Pokedex = data('pokedex').Pokedex;
+	const FormatsData = Dex.data.FormatsData;
+	for (const id in Pokedex) {
+		const formats = FormatsData[id];
+		if (!formats) continue;
+		if (formats.tier) Pokedex[id].tier = formats.tier;
+		if (formats.isNonstandard) Pokedex[id].isNonstandard = formats.isNonstandard;
+	}
+	write('pokedex.js', `exports.BattlePokedex = ${es3stringify(Pokedex)};`);
+
+	const Moves = data('moves').Moves;
+	for (const id in Moves) {
+		// the client only needs to know a move's power varies
+		if (Dex.moves.get(id).basePowerCallback) Moves[id].basePowerCallback = true;
+	}
+	write('moves.js', `exports.BattleMovedex = ${es3stringify(Moves)};`);
+	write('items.js', `exports.BattleItems = ${es3stringify(data('items').Items)};`);
+	write('abilities.js', `exports.BattleAbilities = ${es3stringify(data('abilities').Abilities)};`);
+	write('typechart.js', `exports.BattleTypeChart = ${es3stringify(data('typechart').TypeChart)};`);
+	write('aliases.js', `exports.BattleAliases = ${es3stringify(data('aliases').Aliases)};`);
+	write('text/en.js', `exports.BattleText = exports.BattleText || {};\n` +
+		`exports.BattleText["en"] = ${es3stringify(Dex.loadTextData('en'))};`);
+}
+console.log("DONE");
+
+/*********************************************************
+ * Worker
+ *********************************************************/
+
+process.stdout.write("Bundling the factory worker... ");
+(async () => {
+	const esbuild = require(`${SERVER}/node_modules/esbuild`);
+	const stub = path.resolve('build-tools/factory-worker-stub.js');
+	const result = await esbuild.build({
+		entryPoints: [`${SERVER}/factory/browser-worker.ts`],
+		bundle: true,
+		platform: 'browser',
+		format: 'iife',
+		target: 'es2020',
+		outfile: `${OUT}js/factory-worker.js`,
+		minify: true,
+		sourcemap: true,
+		// the generator reads `global.Config`; the PRNG only needs node:crypto where `crypto` is missing
+		define: { global: 'globalThis' },
+		external: ['node:crypto', 'crypto'],
+		plugins: [{
+			name: 'factory-stubs',
+			setup(build) {
+				// only the team validator reads these, and the factory doesn't validate teams
+				build.onResolve({ filter: /\/data\/(learnsets|pokemongo)$/ }, () => ({ path: stub }));
+			},
+		}],
+		logOverride: { 'direct-eval': 'silent' },
+		logLevel: 'warning',
+	});
+	if (result.errors.length) process.exit(1);
+	const size = fs.statSync(`${OUT}js/factory-worker.js`).size;
+	console.log(`DONE (${Math.round(size / 1024)} KB)`);
+})().catch(err => {
+	console.error(err);
+	process.exit(1);
+});

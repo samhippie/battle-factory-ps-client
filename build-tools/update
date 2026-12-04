@@ -1,95 +1,18 @@
 #!/usr/bin/env node
 
 /**
- * This script parses index.html and sets the version query string of each
- * resource to be the MD5 hash of that resource.
+ * Compiles the client's TypeScript for the Battle Factory app, and writes index.html from factory.html
+ * with a cachebuster on each local script and stylesheet.
  */
 
 import fs from 'node:fs';
 import crypto from 'node:crypto';
-import child_process from 'node:child_process';
 import * as compiler from './compiler.mjs';
 
 process.chdir(import.meta.dirname + '/..');
 
-const AUTOCONFIG_START = '/*** Begin automatically generated configuration ***/';
-const AUTOCONFIG_END = '/*** End automatically generated configuration ***/';
 const UTF8 = { encoding: 'utf8' };
-
-function escapeRegex(string) {
-	return string.replace(/[/*.]/g, '\\$&');
-}
-
-function readOptionalFile(filename) {
-	try {
-		return fs.readFileSync(filename, UTF8);
-	} catch (error) {
-		if (error.code === 'ENOENT') return '';
-		throw error;
-	}
-}
-
-/*********************************************************
- * Update version number
- *********************************************************/
-
-process.stdout.write("Updating version... ");
-
-let version = JSON.parse(fs.readFileSync('package.json', UTF8)).version;
-try {
-	let commit = child_process.execSync('git rev-parse HEAD', {
-		stdio: ['ignore', 'pipe', 'ignore'],
-	});
-	const head = ('' + commit).trim();
-	commit = child_process.execSync('git merge-base origin/master HEAD', {
-		stdio: ['ignore', 'pipe', 'ignore'],
-	});
-	const origin = ('' + commit).trim();
-	version += ` (${head.slice(0, 8)}${head !== origin ? `/${origin.slice(0, 8)}` : ''})`;
-} catch {}
-
-const routes = JSON.parse(fs.readFileSync('config/routes.json'));
-const translationCachebuster = (() => {
-	try {
-		const textDir = 'play.pokemonshowdown.com/data/text/';
-		const hash = crypto.createHash('md5');
-		for (const textFile of fs.readdirSync(textDir).filter(file => file.endsWith('.js')).sort()) {
-			hash.update(textFile);
-			hash.update(fs.readFileSync(textDir + textFile));
-		}
-		return hash.digest('hex').slice(0, 8);
-	} catch {
-		return '';
-	}
-})();
-const autoconfigRegex = new RegExp(`${escapeRegex(AUTOCONFIG_START)}[^]+${escapeRegex(AUTOCONFIG_END)}`);
-const autoconfig = `${AUTOCONFIG_START}
-Config.version = ${JSON.stringify(version)};
-Config.translationCachebuster = ${JSON.stringify(translationCachebuster)};
-
-Config.routes = {
-	root: '${routes.root}',
-	client: '${routes.client}',
-	dex: '${routes.dex}',
-	replays: '${routes.replays}',
-	users: '${routes.users}',
-	teams: '${routes.teams}',
-};
-${AUTOCONFIG_END}`;
-
-const hasTestConfig = fs.existsSync('config/config-test.js');
-const hasTestHead = fs.existsSync('config/head-custom-test.html');
-// remove old automatically generated configuration and add the new one
-for (const filename of ['config/config.js', ...(hasTestConfig ? ['config/config-test.js'] : [])]) {
-	let configBuf = fs.readFileSync(filename, UTF8);
-	if (autoconfigRegex.test(configBuf)) {
-		configBuf = configBuf.replace(autoconfigRegex, autoconfig);
-	} else {
-		configBuf += autoconfig;
-	}
-	fs.writeFileSync(filename, configBuf);
-}
-console.log("DONE");
+const ROOT = 'play.pokemonshowdown.com';
 
 /*********************************************************
  * Compile TS files
@@ -100,56 +23,38 @@ process.stdout.write("Compiling TS files... ");
 const compileStartTime = process.hrtime();
 let compiledFiles = 0;
 
-// Babel can't find babelrc if we try to compile stuff in caches/pokemon-showdown/ fsr
 // eslint-disable-next-line no-eval
 const compileOpts = Object.assign(eval('(' + fs.readFileSync('.babelrc') + ')'), {
 	babelrc: false,
 	incremental: true,
-	ignore: ['play.pokemonshowdown.com/src/battle-animations.js', 'play.pokemonshowdown.com/src/battle-animations-moves.js'],
 });
-if (process.argv[2] === 'full') {
-	delete compileOpts.ignore;
-	compiler.compileToDir(
-		['caches/pokemon-showdown/server/chat-formatter.ts', 'caches/pokemon-showdown/sim/teams.ts'],
-		'play.pokemonshowdown.com/js/server/',
-		compileOpts
-	);
-} else {
-	try {
-		fs.statSync('play.pokemonshowdown.com/data/graphics.js');
-		// graphics.js exists, recompile it
-		delete compileOpts.ignore;
-	} catch {}
+
+compiledFiles += compiler.compileToDir(`${ROOT}/src`, `${ROOT}/js`, compileOpts);
+
+if (!fs.existsSync(`${ROOT}/data/text/en.js`)) {
+	console.error(`\n${ROOT}/data/text/en.js is missing; run build-tools/build-factory first.`);
+	process.exit(1);
 }
+compiledFiles += await compiler.compileToFile(
+	[
+		`${ROOT}/src/battle-dex.ts`,
+		`${ROOT}/src/battle-teams.ts`,
+		`${ROOT}/src/battle-dex-data.ts`,
+		`${ROOT}/src/battle-log.ts`,
+		`${ROOT}/src/battle-log-misc.js`,
+		`${ROOT}/src/chat-formatter.ts`,
+		`${ROOT}/data/text/en.js`,
+		`${ROOT}/src/battle-text-parser.ts`,
+	],
+	`${ROOT}/js/battledata.js`,
+	compileOpts
+);
 
-compiledFiles += compiler.compileToDir(`play.pokemonshowdown.com/src`, `play.pokemonshowdown.com/js`, compileOpts);
-
-try {
-	fs.statSync('play.pokemonshowdown.com/data/text/en.js');
-	// English text exists, we can compile battledata
-	compiledFiles += await compiler.compileToFile(
-		[
-			'play.pokemonshowdown.com/src/battle-dex.ts',
-			'play.pokemonshowdown.com/src/battle-teams.ts',
-			'play.pokemonshowdown.com/src/battle-dex-data.ts',
-			'play.pokemonshowdown.com/src/battle-log.ts',
-			'play.pokemonshowdown.com/src/battle-log-misc.js',
-			'caches/pokemon-showdown/server/chat-formatter.ts',
-			'play.pokemonshowdown.com/data/text/en.js',
-			'play.pokemonshowdown.com/src/battle-text-parser.ts',
-		],
-		'play.pokemonshowdown.com/js/battledata.js',
-		compileOpts
-	);
-} catch {}
-
-if (!compileOpts.ignore) {
-	compiledFiles += await compiler.compileToFile(
-		['play.pokemonshowdown.com/src/battle-animations.ts', 'play.pokemonshowdown.com/src/battle-animations-moves.ts'],
-		'play.pokemonshowdown.com/data/graphics.js',
-		compileOpts
-	);
-}
+compiledFiles += await compiler.compileToFile(
+	[`${ROOT}/src/battle-animations.ts`, `${ROOT}/src/battle-animations-moves.ts`],
+	`${ROOT}/data/graphics.js`,
+	compileOpts
+);
 
 const diff = process.hrtime(compileStartTime);
 console.log(
@@ -157,115 +62,25 @@ console.log(
 );
 
 /*********************************************************
- * Copy old client files
+ * Write index.html
  *********************************************************/
 
-process.stdout.write("Copying old client files... ");
-fs.cpSync('play.pokemonshowdown.com/src/oldclient', 'play.pokemonshowdown.com/js/oldclient', {
-	recursive: true,
-	force: true,
-});
-console.log("DONE");
+process.stdout.write("Writing index.html... ");
 
-/*********************************************************
- * Update cachebuster and News
- *********************************************************/
+// local `src="..."` and `href="..."` URLs ending in `?` get the file's hash as a cachebuster
+const URL_REGEX = /(src=|href=)"([^":]*?)\?"/g;
 
-process.stdout.write("Updating cachebuster and URLs... ");
-
-const URL_REGEX = /(src=|href=|linkStyle\()"(.*?)(\?[a-z0-9]*?)?"/g;
-
-const ROUTE_DIRS = [
-	['pokemonshowdown.com', routes.root],
-	['play.pokemonshowdown.com', routes.client],
-	['dex.pokemonshowdown.com', routes.dex],
-	['replay.pokemonshowdown.com', routes.replays],
-	['teams.pokemonshowdown.com', routes.teams],
-];
-
-function getCachebuster(url, sourceDir) {
-	let filename;
-	if (url.startsWith('//')) {
-		for (const [routeDir] of ROUTE_DIRS) {
-			if (url.startsWith(`//${routeDir}/`)) {
-				filename = url.slice(2);
-				break;
-			}
-		}
-	} else if (!url.includes('://')) {
-		filename = sourceDir + '/' + url.replace(/^\//, '');
-	}
-
-	if (filename) {
-		try {
-			const contents = fs.readFileSync(filename, UTF8);
-			return crypto.createHash('md5').update(contents).digest('hex').slice(0, 8);
-		} catch {}
-	}
-
-	const isMinidex = filename?.endsWith('/pokedex-mini.js') || filename?.endsWith('/pokedex-mini-bw.js');
-	if (process.argv[2] === 'full' && !isMinidex) {
-		console.error(`WARNING: Could not cachebust ${url} in ${sourceDir}; using random fallback.`);
+let index = fs.readFileSync(`${ROOT}/factory.html`, UTF8);
+index = index.replace(URL_REGEX, (_, attr, url) => {
+	let hash = '';
+	try {
+		hash = crypto.createHash('md5').update(fs.readFileSync(`${ROOT}/${url}`)).digest('hex').slice(0, 8);
+	} catch {
+		console.error(`\nWARNING: ${url} doesn't exist`);
 		process.exitCode = 2;
 	}
-	return `${Math.random()}`.slice(2, 10);
-}
-
-function cachebust(contents, sourceDir) {
-	return contents.replace(URL_REGEX, (_, attr, url, urlQuery) => {
-		if (urlQuery) url += '?' + getCachebuster(url, sourceDir);
-
-		for (const [routeDir, route] of ROUTE_DIRS) {
-			url = url.replace(`/${routeDir}/`, `/${route}/`);
-		}
-
-		return attr + '"' + url + '"';
-	});
-}
-
-// add hashes to js and css files and rewrite URLs
-let indexOldContents = fs.readFileSync('play.pokemonshowdown.com/index-old.html', UTF8);
-let indexTestContents = '';
-if (hasTestConfig || hasTestHead) {
-	indexTestContents = indexOldContents;
-	if (hasTestConfig) {
-		indexTestContents = indexTestContents.replace('/config/config.js?', '/config/config-test.js?');
-	}
-	indexTestContents = cachebust(indexTestContents, 'play.pokemonshowdown.com');
-}
-indexOldContents = cachebust(indexOldContents, 'play.pokemonshowdown.com');
-let indexNewContents = fs.readFileSync('play.pokemonshowdown.com/index-new.html', UTF8);
-indexNewContents = cachebust(indexNewContents, 'play.pokemonshowdown.com');
-let crossprotocolContents = fs.readFileSync('play.pokemonshowdown.com/crossprotocol.html', UTF8);
-crossprotocolContents = cachebust(crossprotocolContents, 'play.pokemonshowdown.com');
-let replayEmbedContents = fs.readFileSync('play.pokemonshowdown.com/js/replay-embed.js', UTF8);
-replayEmbedContents = replayEmbedContents.replace(/play\.pokemonshowdown\.com/g, routes.client);
-
-// this local build has no news feed
-function insertNews(html) {
-	return html.replace('<!-- newsid -->', '0').replace('<!-- news -->', '');
-}
-
-indexOldContents = insertNews(indexOldContents);
-indexNewContents = insertNews(indexNewContents);
-
-const customHead = readOptionalFile('config/head-custom.html');
-if (indexTestContents) {
-	const customTestHead = hasTestHead ? readOptionalFile('config/head-custom-test.html') : customHead;
-	indexTestContents = insertNews(indexTestContents);
-	indexTestContents = indexTestContents.replace(/<!-- config\/head-custom\.html -->/g, () => customTestHead);
-}
-indexOldContents = indexOldContents.replace(/<!-- config\/head-custom\.html -->/g, () => customHead);
-indexNewContents = indexNewContents.replace(/<!-- config\/head-custom\.html -->/g, () => customHead);
-
-fs.writeFileSync('play.pokemonshowdown.com/caches/index-old.html', indexOldContents);
-if (indexTestContents) {
-	fs.writeFileSync('play.pokemonshowdown.com/caches/index-test.html', indexTestContents);
-} else {
-	fs.rmSync('play.pokemonshowdown.com/caches/index-test.html', { force: true });
-}
-fs.writeFileSync('play.pokemonshowdown.com/caches/index-new.html', indexNewContents);
-fs.writeFileSync('play.pokemonshowdown.com/caches/crossprotocol.html', crossprotocolContents);
-fs.writeFileSync('play.pokemonshowdown.com/js/replay-embed.js', replayEmbedContents);
+	return `${attr}"${url}?${hash}"`;
+});
+fs.writeFileSync(`${ROOT}/index.html`, index);
 
 console.log("DONE");

@@ -1,0 +1,252 @@
+/* Battle Factory app (src/factory-app.tsx); builds on battle.css and client2.css */
+
+html, body {
+	background: #344b6c url(../fx/client-bg-charizards.jpg) no-repeat left center fixed;
+	background-size: cover;
+	min-height: 100%;
+	overflow: auto;
+}
+body {
+	margin: 0;
+	font-family: Verdana, Helvetica, Arial, sans-serif;
+	font-size: 10pt;
+}
+
+.factory {
+	max-width: 1000px;
+	margin: 12px auto;
+	background: rgba(242, 247, 250, 0.96);
+	border-radius: 8px;
+	box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+	color: #000;
+	overflow: hidden;
+}
+.factory.busy button {
+	cursor: progress;
+}
+.factory-loading {
+	padding: 40px;
+	text-align: center;
+	color: #fff;
+}
+.factory .factory-loading {
+	color: #555;
+}
+
+.factory-header {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px 16px;
+	padding: 8px 14px;
+	background: #3a5a85;
+	color: #fff;
+}
+.factory-header h1 {
+	margin: 0;
+	font-size: 15pt;
+}
+.factory-status {
+	flex-grow: 1;
+}
+.factory-header-buttons {
+	margin-left: auto;
+}
+
+.factory-screen {
+	padding: 10px 14px 14px;
+}
+.factory-screen h3 {
+	margin: 14px 0 4px;
+}
+.button.factory-primary {
+	font-weight: bold;
+	padding: 4px 12px;
+}
+
+.factory-notice, .factory-infobox {
+	margin: 6px 0 10px;
+	padding: 8px 10px;
+	border: 1px solid #a6b8cc;
+	border-radius: 6px;
+	background: #fff;
+}
+.factory-infobox h3 {
+	margin-top: 0;
+}
+.factory-error {
+	border-color: #d66;
+	background: #fee;
+	color: #a00;
+}
+.factory-symbol-earned.gold {
+	border-color: #d4a017;
+	background: #fff7dd;
+}
+.factory-symbol-earned.silver {
+	border-color: #999;
+	background: #f4f4f4;
+}
+.factory-symbol {
+	font-size: 13pt;
+}
+.factory-symbol.gold {
+	color: #d4a017;
+}
+.factory-symbol.silver {
+	color: #999;
+}
+
+.factory-opponent {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+}
+.factory-opponent.head {
+	border-color: #c0392b;
+}
+.factory-head {
+	color: #c0392b;
+}
+
+/* set cards */
+.factory-sets {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.factory-set {
+	position: relative;
+	width: 220px;
+	padding: 8px;
+	border: 1px solid #aab;
+	border-radius: 8px;
+	background: #fff;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+}
+.factory-set.selected {
+	border: 2px solid #4a90e2;
+	padding: 7px;
+	background: #eaf3fd;
+}
+.factory-set.dim {
+	opacity: 0.55;
+}
+.factory-set-sprite {
+	position: absolute;
+	top: 4px;
+	right: 4px;
+	width: 80px;
+	height: 80px;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+}
+.factory-set-sprite img {
+	max-width: 80px;
+	max-height: 80px;
+}
+.factory-set-name {
+	font-size: 11pt;
+}
+.factory-badge {
+	color: #4a90e2;
+	font-weight: bold;
+}
+.factory-shiny {
+	color: #d4a017;
+}
+.factory-set-line {
+	font-size: 9pt;
+}
+.factory-set-line .itemicon {
+	display: inline-block;
+	width: 24px;
+	height: 24px;
+	vertical-align: middle;
+	margin: -4px 0;
+}
+.factory-typeicon {
+	vertical-align: middle;
+	margin-right: 2px;
+}
+.factory-moves {
+	list-style: none;
+	margin: 4px 0;
+	padding: 0;
+	min-height: 74px;
+}
+.factory-moves li {
+	margin: 2px 0;
+	white-space: nowrap;
+}
+.factory-bp {
+	opacity: 0.7;
+}
+.factory-stats {
+	opacity: 0.8;
+}
+.factory-set-buttons {
+	margin-top: auto;
+	padding-top: 6px;
+}
+
+.factory-records {
+	border-collapse: collapse;
+}
+.factory-records th, .factory-records td {
+	padding: 2px 12px 2px 0;
+	text-align: left;
+}
+.factory-start-buttons {
+	line-height: 2.4em;
+}
+.factory-avatars {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+}
+.factory-avatar {
+	padding: 0;
+	border: 2px solid transparent;
+	border-radius: 6px;
+	background: #fff;
+	cursor: pointer;
+}
+.factory-avatar.cur {
+	border-color: #4a90e2;
+	background: #eaf3fd;
+}
+
+/* battle: the frame (640x360) with the log beside it, controls below */
+/* the controls flow below the frame, so the box (and the log beside them) grows with them */
+.factory-battle {
+	position: relative;
+	padding-top: 366px;
+	min-height: 54px;
+}
+.factory-battle-frame .battle {
+	top: 0;
+	left: 0;
+}
+.factory-battle-frame .battle-log {
+	top: 0;
+	left: 642px;
+	right: 0;
+	height: auto;
+	bottom: 0;
+}
+.factory-battle .factory-controls {
+	position: static;
+	width: 640px;
+	padding-bottom: 4px;
+}
+.factory-battle-result p {
+	font-size: 12pt;
+	margin: 4px 0 8px;
+}
+.factory-battle-footer {
+	margin: 8px 0 0;
+}
