@@ -109,8 +109,8 @@ interface FactoryPlayer {
 }
 
 type FactoryAction =
-	'start' | 'toggleRental' | 'confirmTeam' | 'moveToLead' | 'startBattle' | 'selectSwapOut' |
-	'takeFromDefeated' | 'keepTeam' | 'abandon';
+	'start' | 'toggleRental' | 'confirmTeam' | 'startBattle' | 'selectSwapOut' | 'takeFromDefeated' |
+	'keepTeam' | 'abandon';
 
 type FactoryRequest =
 	{ type: 'init', save: unknown, player: FactoryPlayer } |
@@ -223,17 +223,35 @@ function Symbols(props: { symbols: FactorySymbol[] }) {
 	))}</>;
 }
 
-/** The battle's DOM belongs to the battle engine, so Preact must never re-render it */
+/** The battle view's size: the battle engine draws at 640x360, plus a 1px border */
+const BATTLE_WIDTH = 642;
+
+/**
+ * The battle's DOM belongs to the battle engine, so Preact must never re-render it. On narrow screens
+ * the view is scaled down (with a transform, so the engine still sees 640x360) to fit the width.
+ */
 class BattleFrame extends preact.Component<{ onMount: (frame: HTMLElement) => void }> {
+	resizeObserver: ResizeObserver | null = null;
 	override shouldComponentUpdate() {
 		return false;
 	}
 	override componentDidMount() {
+		const view = this.base!.querySelector<HTMLElement>('.factory-battle-view')!;
+		const fit = () => {
+			const scale = Math.min(1, view.clientWidth / BATTLE_WIDTH);
+			view.style.setProperty('--battle-scale', `${scale}`);
+		};
+		fit();
+		this.resizeObserver = new ResizeObserver(fit);
+		this.resizeObserver.observe(view);
 		this.props.onMount(this.base!);
+	}
+	override componentWillUnmount() {
+		this.resizeObserver?.disconnect();
 	}
 	override render() {
 		return <div class="factory-battle-frame">
-			<div class="battle"></div>
+			<div class="factory-battle-view"><div class="battle"></div></div>
 			<div class="battle-log"></div>
 		</div>;
 	}
@@ -881,8 +899,8 @@ class FactoryApp extends preact.Component {
 		return <div class="factory-screen">
 			{this.renderNotice(run)}
 			<p>
-				Choose <strong>{teamSize}</strong> rental Pokémon. The first {leads === 1 ? 'one' : 'two'} you pick
-				will lead (you can reorder them before battling).
+				Choose <strong>{teamSize}</strong> rental Pokémon. They battle in the order you pick them, so the
+				first {leads === 1 ? 'one leads' : 'two lead'}. The order can't be changed later.
 			</p>
 			<div class="factory-sets">
 				{run.rentals.map((set, i) => {
@@ -909,30 +927,30 @@ class FactoryApp extends preact.Component {
 		</div>;
 	}
 
+	/** The next opponent, with the attendant's hints about their team */
+	renderOpponent(trainer: FactoryTrainer) {
+		return <div class={`factory-infobox factory-opponent${trainer.isHead ? ' head' : ''}`}>
+			<img src={Dex.resolveAvatar(trainer.avatar)} alt="" width="80" height="80" />
+			<div>
+				{trainer.isHead ?
+					<strong class="factory-head">
+						The Factory Head, {trainer.name.replace(/^Factory Head /, '')}, has appeared!
+					</strong> :
+					<>Next opponent: <strong>{trainer.name}</strong></>}
+				<br />{this.trainerStyle}
+			</div>
+		</div>;
+	}
+
 	renderPrep(run: FactoryRun, info: FactoryRunInfo) {
 		const trainer = run.trainer!;
 		const { leads } = info;
 		return <div class="factory-screen">
 			{this.renderNotice(run)}
-			<div class={`factory-infobox factory-opponent${trainer.isHead ? ' head' : ''}`}>
-				<img src={Dex.resolveAvatar(trainer.avatar)} alt="" width="80" height="80" />
-				<div>
-					{trainer.isHead ?
-						<strong class="factory-head">
-							The Factory Head, {trainer.name.replace(/^Factory Head /, '')}, has appeared!
-						</strong> :
-						<>Next opponent: <strong>{trainer.name}</strong></>}
-					<br />{this.trainerStyle}
-				</div>
-			</div>
+			{this.renderOpponent(trainer)}
 			<h3>Your team</h3>
-			{leads > 1 && <p><small>Your first two Pokémon lead. "Make lead" moves a Pokémon to the front.</small></p>}
 			<div class="factory-sets">
-				{run.team.map((set, i) => (
-					<SetCard set={set} badge={i < leads ? 'Lead' : ''}>
-						{i > 0 && <button class="button" onClick={() => this.action('moveToLead', i)}>Make lead</button>}
-					</SetCard>
-				))}
+				{run.team.map((set, i) => <SetCard set={set} badge={i < leads ? 'Lead' : ''} />)}
 			</div>
 			<p>
 				<button class="button factory-primary" onClick={() => this.action('startBattle')}>
@@ -947,20 +965,22 @@ class FactoryApp extends preact.Component {
 		</div>;
 	}
 
-	renderSwap(run: FactoryRun) {
+	renderSwap(run: FactoryRun, info: FactoryRunInfo) {
 		const defeated = run.defeated!;
+		const { leads } = info;
 		const keeping = run.team.filter((_, i) => i !== run.swapOut).map(baseSpeciesID);
 		return <div class="factory-screen">
 			{this.renderNotice(run)}
+			{run.trainer && this.renderOpponent(run.trainer)}
 			<p>
-				You may trade one of your Pokémon for one of {defeated.name}'s. First pick the Pokémon to let go, then
-				the one to take.
+				Would you like to swap a Pokémon? You may trade one of yours for one of {defeated.name}'s: first pick
+				the Pokémon to let go, then the one to take. The new Pokémon takes its place in your lineup.
 			</p>
 			<h3>Your team</h3>
 			<div class="factory-sets">
 				{run.team.map((set, i) => {
 					const selected = run.swapOut === i;
-					return <SetCard set={set} selected={selected} badge={selected ? 'Trading away' : ''}>
+					return <SetCard set={set} selected={selected} badge={selected ? 'Trading away' : i < leads ? 'Lead' : ''}>
 						{selected ?
 							<button class="button" onClick={() => this.action('selectSwapOut', null)}>Keep</button> :
 							<button class="button" onClick={() => this.action('selectSwapOut', i)}>Trade away</button>}
@@ -1017,7 +1037,7 @@ class FactoryApp extends preact.Component {
 			} else if (run.phase === 'prep') {
 				screen = this.renderPrep(run, info);
 			} else if (run.phase === 'swap') {
-				screen = this.renderSwap(run);
+				screen = this.renderSwap(run, info);
 			} else {
 				// 'battle' without a battle: the worker is about to start it
 				screen = <p class="factory-loading">Starting the battle&hellip;</p>;

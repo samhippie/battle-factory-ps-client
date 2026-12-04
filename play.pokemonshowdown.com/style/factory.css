@@ -233,28 +233,67 @@ body {
 	background: #eaf3fd;
 }
 
-/* battle: the frame (640x360) with the log beside it, controls below */
-/* the controls flow below the frame, so the box (and the log beside them) grows with them */
-.factory-battle {
-	position: relative;
-	padding-top: 366px;
-	min-height: 54px;
+/*
+ * battle: the view (640x360 plus border) with the controls below it and the log beside both; on narrow
+ * screens one column (view scaled to fit, controls, log). The BattleFrame's own div is `display:
+ * contents`, so the view and log are grid items next to the controls.
+ */
+.factory-battle-screen {
+	container: factory-battle / inline-size;
 }
-.factory-battle-frame .battle {
+.factory-battle {
+	display: grid;
+	grid-template-columns: minmax(0, 642px) minmax(0, 1fr);
+	grid-template-rows: auto 1fr;
+	column-gap: 6px;
+}
+.factory-battle-frame {
+	display: contents;
+}
+.factory-battle-view {
+	grid-column: 1;
+	grid-row: 1;
+	position: relative;
+	height: calc(362px * var(--battle-scale, 1));
+}
+.factory-battle-view .battle {
 	top: 0;
 	left: 0;
-}
-.factory-battle-frame .battle-log {
-	top: 0;
-	left: 642px;
-	right: 0;
-	height: auto;
-	bottom: 0;
+	transform: scale(var(--battle-scale, 1));
+	transform-origin: 0 0;
 }
 .factory-battle .factory-controls {
+	grid-column: 1;
+	grid-row: 2;
 	position: static;
-	width: 640px;
-	padding-bottom: 4px;
+	width: auto;
+	padding: 4px 0;
+}
+/* sized by the grid, not its contents, so a long log scrolls instead of stretching the page */
+.factory-battle-frame .battle-log {
+	grid-column: 2;
+	grid-row: 1 / span 2;
+	position: relative;
+	top: auto;
+	left: auto;
+	right: auto;
+	height: auto;
+	min-height: 362px;
+	contain: size;
+	overflow-y: auto;
+}
+@container factory-battle (max-width: 880px) {
+	.factory-battle {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto auto auto;
+	}
+	.factory-battle-frame .battle-log {
+		grid-column: 1;
+		grid-row: 3;
+		contain: none;
+		min-height: 0;
+		height: 220px;
+	}
 }
 .factory-battle-result p {
 	font-size: 12pt;
@@ -262,4 +301,18 @@ body {
 }
 .factory-battle-footer {
 	margin: 8px 0 0;
+}
+
+@media (max-width: 500px) {
+	.factory {
+		margin: 0;
+		border-radius: 0;
+	}
+	.factory-screen {
+		padding: 8px;
+	}
+	.factory-set {
+		width: 100%;
+		box-sizing: border-box;
+	}
 }
