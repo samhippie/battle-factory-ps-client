@@ -39,8 +39,9 @@ Publishing
 
 The site is served by GitHub Pages from https://github.com/samhippie/battle-factory
 at https://samhippie.github.io/battle-factory/. Commit your changes in both
-repos and push them to the forks (so the published source matches the site),
-then:
+repos and push them to https://github.com/samhippie/battle-factory-ps-client
+and https://github.com/samhippie/battle-factory-ps-server (so the published
+source matches the site), then:
 
     node build-tools/deploy --push
 
