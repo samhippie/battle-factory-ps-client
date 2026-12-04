@@ -10,7 +10,7 @@
  */
 
 import { type AnimTable, BattleOtherAnims } from './battle-animations';
-import { Config } from './client-main';
+import { Config } from './client-config';
 
 export const BattleMoveAnims: AnimTable = {
 	taunt: {

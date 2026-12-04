@@ -2,8 +2,7 @@ const assert = require('assert').strict;
 const {describe, it} = require('node:test');
 const path = require('path');
 
-const englishTextPath = path.resolve(__dirname, '../../play.pokemonshowdown.com/data/text/en.js');
-const afdTextPath = path.resolve(__dirname, '../../play.pokemonshowdown.com/data/text/en-afd.js');
+const englishTextPath = path.resolve(__dirname, '../play.pokemonshowdown.com/data/text/en.js');
 global.window = global;
 global.BattleText = {en: {
 	Default: {
@@ -27,15 +26,14 @@ global.BattleText = {en: {
 	Default: {default: {hitCount: 'April hits: {NUMBER}'}},
 }};
 
-require('../../play.pokemonshowdown.com/js/battle-dex-data.js');
-require('../../play.pokemonshowdown.com/js/battle-dex.js');
-require('../../play.pokemonshowdown.com/js/battle-text-parser.js');
+require('../play.pokemonshowdown.com/js/battle-dex-data.js');
+require('../play.pokemonshowdown.com/js/battle-dex.js');
+require('../play.pokemonshowdown.com/js/battle-text-parser.js');
 const BattleTextParser = global.BattleTextParser;
 
 describe('BattleTextParser', () => {
-	it('loads the generated English and April Fools text tables', () => {
+	it('loads the generated English text table', () => {
 		assert.ok(require(englishTextPath).BattleText.en.Default.default);
-		assert.ok(require(afdTextPath).BattleText['en-afd'].Default);
 	});
 
 	it('uses en-afd as a sparse English overlay', () => {
@@ -280,19 +278,6 @@ describe('BattleTextParser', () => {
 				delete global.navigator;
 			}
 		}
-	});
-
-	it('rejects empty UI translations', () => {
-		const {validateBattleUIText} = require('../../build-tools/translations.mts');
-		assert.deepEqual(validateBattleUIText({Missing: null}, 'zh-cn.ts'), {Missing: null});
-		assert.throws(
-			() => validateBattleUIText({Missing: ''}, 'zh-cn.ts'),
-			/must use null to fall back to English/
-		);
-		assert.throws(
-			() => validateBattleUIText({Open: {verb: ''}}, 'zh-cn.ts'),
-			/must use null to fall back to English/
-		);
 	});
 
 	it('selects and unescapes INFLECT values', () => {

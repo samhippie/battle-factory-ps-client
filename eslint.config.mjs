@@ -6,68 +6,9 @@ export default configure([
 	{
 		ignores: [
 			'caches/',
-			'play.pokemonshowdown.com/config/',
 			'play.pokemonshowdown.com/src/battle-log-misc.js',
 			'play.pokemonshowdown.com/js/',
 		],
-	},
-	{
-		name: "JavaScript for browsers (ES3)",
-		files: [
-			'play.pokemonshowdown.com/src/oldclient/*',
-			'config/config-example.js',
-		],
-		extends: [configs.es3],
-		languageOptions: {
-			ecmaVersion: 3,
-			sourceType: "script",
-			globals: {
-				...globals.builtin,
-				...globals.browser,
-				...globals.node,
-				// Libraries
-				"_": false, "$": false, "Backbone": false, "d3": false, "html": false, "html4": false, "jQuery": false, "SockJS": false, "ColorThief": false,
-
-				// Environment-specific
-				"fs": false, "gui": false, "ga": false, "macgap": false, "nwWindow": false, "webkitNotifications": false, "nw": false,
-
-				// Battle stuff
-				"Battle": true, "Pokemon": true, "BattleSound": true, "BattleTooltips": true, "BattleLog": true,
-				"BattleAbilities": false, "BattleAliases": false, "BattleBackdrops": false, "BattleBackdropsFive": false, "BattleBackdropsFour": false, "BattleBackdropsThree": false, "BattleEffects": false,
-				"BattleFormats": false, "BattleFormatsData": false, "BattleLearnsets": false, "BattleItems": false, "BattleMoveAnims": false, "BattleMovedex": false, "BattleNatures": false,
-				"BattleOtherAnims": false, "BattlePokedex": false, "BattlePokemonSprites": false, "BattlePokemonSpritesBW": false, "BattleSearchCountIndex": false, "BattleSearchIndex": false, "BattleArticleTitles": false,
-				"BattleSearchIndexOffset": false, "BattleSearchIndexType": false, "BattleStatIDs": false, "BattleStatNames": false, "BattleStatusAnims": false, "BattleStatuses": false, "BattleTeambuilderTable": false,
-				"ModifiableValue": false, "BattleStatGuesser": false, "BattleStatOptimizer": false, "BattleText": true, "BattleTextAFD": false, "BattleTextNotAFD": false,
-				"BattleTextParser": false, "BattleChatCommands": false,
-
-				// Generic global variables
-				"Config": false, "BattleSearch": false, "Storage": false, "Dex": false, "DexSearch": false,
-				"app": false, "toID": false, "toRoomid": false, "toUserid": false, "toName": false, "PSUtils": false, "MD5": false,
-				"ChatHistory": false, "Topbar": false, "UserList": false,
-
-				// Rooms
-				"Room": false, "BattleRoom": false, "ChatRoom": false, "ConsoleRoom": false, "HTMLRoom": false, "LadderRoom": false, "MainMenuRoom": false, "RoomsRoom": false, "BattlesRoom": false, "TeambuilderRoom": false, "ResourceRoom": false,
-
-				// Tons of popups
-				"Popup": false, "ForfeitPopup": false, "BracketPopup": false, "LoginPasswordPopup": false, "UserPopup": false, "UserOptionsPopup": false, "UserOptions": false, "TeamPopup": false,
-				"AvatarsPopup": false, "CreditsPopup": false, "FormatPopup": false, "FormattingPopup": false, "LoginPopup": false,
-				"MovePopup": false, "SoundsPopup": false, "OptionsPopup": false, "PromptPopup": false, "ProxyPopup": false, "ReconnectPopup": false,
-				"RegisterPopup": false, "ReplayUploadedPopup": false, "RulesPopup": false, "TabListPopup": false, "TournamentBox": false,
-				"CustomBackgroundPopup": false,
-
-				// Test client
-				"POKEMON_SHOWDOWN_TESTCLIENT_KEY": false,
-			},
-		},
-		rules: {
-			"@stylistic/max-len": "off",
-			// we use these for the big IIFEs that wrap entire files
-			"@stylistic/padded-blocks": "off",
-			// TODO: actually fix useless escapes
-			"no-useless-escape": "off",
-			"no-shadow-restricted-names": "error",
-			"no-shadow": "off",
-		},
 	},
 	{
 		name: "JavaScript for Node",
@@ -117,28 +58,6 @@ export default configure([
 				],
 				allowBoolean: false, allowNever: false, allowNullish: false, allowRegExp: false,
 			}],
-		},
-	},
-	{
-		name: "TypeScript for Node",
-		files: ['build-tools/*.{ts,mts}'],
-		extends: [configs.ts],
-		languageOptions: {
-			parserOptions: {
-				projectService: true,
-				tsconfigRootDir: import.meta.dirname,
-			},
-			globals: {
-				...globals.builtin,
-				...globals.node,
-			},
-		},
-		rules: {
-			// Translation files are trusted code, and evaluating them keeps this tool independent of Babel.
-			"@typescript-eslint/no-implied-eval": "off",
-			// These regexes describe the catalog's source syntax more clearly than string primitives.
-			"@typescript-eslint/prefer-regexp-exec": "off",
-			"@typescript-eslint/prefer-string-starts-ends-with": "off",
 		},
 	},
 ]);

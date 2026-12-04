@@ -1,129 +1,38 @@
-Pokémon Showdown Client
+Battle Factory
 ========================================================================
 
-Navigation: [Website][1] | [Server repository][2] | **Client repository** | [Dex repository][3]
+A single-player gen 9 Battle Factory (singles and doubles) that runs entirely
+in the browser: no server, login or multiplayer. It's a pruned fork of the
+Pokémon Showdown client.
 
-  [1]: http://pokemonshowdown.com/
-  [2]: https://github.com/smogon/pokemon-showdown
-  [3]: https://github.com/Zarel/Pokemon-Showdown-Dex
+- The simulator, the trainer AI and the challenge rules come from the sibling
+  `../pokemon-showdown` checkout, bundled into a web worker
+  (`js/factory-worker.js`) by `build-tools/build-factory`.
+- The app itself is `play.pokemonshowdown.com/src/factory-app.tsx`; it reuses
+  Showdown's battle engine (`battle*.ts`) to draw battles.
+- Your run and records are kept in the browser's localStorage.
+- Sprites, sounds and music load from play.pokemonshowdown.com, so playing
+  needs an internet connection.
 
-Introduction
+Building and playing
 ------------------------------------------------------------------------
 
-This is a repository for most of the client code for Pokémon Showdown.
+Install Node.js (24.12 or later), then:
 
-This is what runs `play.pokemonshowdown.com`.
+    node build
 
-**WARNING: You probably want the [Pokémon Showdown server][4]**, if you're
-setting up a server.
+This builds `../pokemon-showdown`, writes the game data and the worker
+bundle, compiles `src/` and writes `play.pokemonshowdown.com/index.html`.
+`node build compile` skips the data and worker step.
 
-  [4]: https://github.com/smogon/pokemon-showdown
+Web workers don't run from `file://`, so serve the folder over HTTP, for
+example:
 
-Browser support
-------------------------------------------------------------------------
+    python -m http.server 8080 --bind 127.0.0.1 --directory play.pokemonshowdown.com
 
-Pokémon Showdown currently supports, in order of preference:
+and open http://127.0.0.1:8080/.
 
- - Chrome
- - Chromium browsers (Edge, Vivaldi, Brave, Opera...)
- - Firefox
- - Safari 5+
- - IE11+ and Edge
- - Chrome/Firefox/Safari for various mobile devices
- - any remotely modern browser
-
-Pokémon Showdown is usable, but expect degraded performance and certain features not to work in extremely legacy browsers like:
-
- - Safari 4
- - IE9-10
-
-Pokémon Showdown is mostly developed on Chrome, and Chrome or the desktop client is required for certain features like dragging-and-dropping teams from PS to your computer. However, bugs reported on any supported browser will usually be fixed pretty quickly.
-
-New client
-------------------------------------------------------------------------
-
-Development is proceeding on the client rewrite! The live version is
-available at https://play.pokemonshowdown.com/beta
-
-Client testing requires a build step! Install Node.js (24.12 or later) and Git,
-and run `node build` (on Windows) or `./build` (on other OSes) to build after
-each change.
-
-(This will do a fast build with no checks. For tests, linting, and
-typechecking, you'll want to do `npm test` separately.)
-
-You can make and test client changes simply by building after each change,
-and opening `play.pokemonshowdown.com/testclient-new.html`. This will allow you
-to test changes to the client without setting up your own login server.
-
-### Test keys
-
-For security reasons, browsers [don't let other websites control PS][5], so
-they can't screw with your account, but it does make it harder to log in on
-the test client.
-
-If you need a logged-in account, add a `config/testclient-key.js` file, with
-the contents:
-
-    const POKEMON_SHOWDOWN_TESTCLIENT_KEY = 'sid';
-
-Replace `sid` with the contents of your actual PS `sid` cookie. You can quickly
-grab it from:
-
-> https://play.pokemonshowdown.com/testclient-key.php
-
-Make sure to put it in `config/` and not `play.pokemonshowdown.com/config/`.
-
-  [5]: https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS
-
-### Other servers
-
-You can connect to an arbitrary server by navigating to
-`testclient-new.html?~~host:port`. For example, to connect to a server running
-locally on port 8000, you can navigate to `testclient-new.html?~~localhost:8000`.
-
-**NOTE**: Certain browsers will convert `'?'` to `'%3F'` when reading files off
-of the local filesystem. As a workaround, try using a different browser or
-serving the files locally first (ie. run `npx http-server` from the
-directory this README is in, then navigate in your browser to
-`http://localhost:8080/testclient-new.html?~~localhost:8000`).
-
-### Limitations
-
-Even with a test key, the following things will fail in `testclient`:
-
-+ Registering
-+ Logging into other accounts (you can still switch to other unregistered
-  accounts and back, though)
-
-Everything else can be tested.
-
-Building static pages
-------------------------------------------------------------------------
-
-```sh
-npx astralhp build
-```
-
-We're trying to migrate from PHP to [AstralHP](https://github.com/Zarel/astralhp) (Node). Maybe I'll add more documentation about it later but for now I guess just read the AstralHP docs.
-
-Warning
-------------------------------------------------------------------------
-
-This repository is not "batteries included". It does NOT include instructions
-to run a full Pokémon Showdown login server, and we will not provide them.
-Please do not ask for help on this; you will be turned away.
-
-If you make a mistake hosting a login server, your users' passwords can get
-stolen, so we do not want anyone to host a login server unless they can
-figure out how to do it without help.
-
-It also doesn't include several resource files (namely, the `/audio/` and
-`/sprites/` directories) for size reasons.
-
-On the other hand, as long as you don't want to run your own login server,
-this repository contains everything you need to test changes to the client;
-just see the "Testing" section above.
+`npm test` builds, type-checks, lints and runs the tests.
 
 License
 ------------------------------------------------------------------------

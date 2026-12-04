@@ -1,11 +1,11 @@
 const assert = require('assert').strict;
 const {describe, it} = require('node:test');
 
-global.BattlePokedex = require('../../play.pokemonshowdown.com/data/pokedex.js').BattlePokedex;
-global.BattleMovedex = require('../../play.pokemonshowdown.com/data/moves.js').BattleMovedex;
-require('../../play.pokemonshowdown.com/js/battle-dex-data.js');
-require('../../play.pokemonshowdown.com/js/battle-dex.js');
-require('../../play.pokemonshowdown.com/js/battle-tooltips.js');
+global.BattlePokedex = require('../play.pokemonshowdown.com/data/pokedex.js').BattlePokedex;
+global.BattleMovedex = require('../play.pokemonshowdown.com/data/moves.js').BattleMovedex;
+require('../play.pokemonshowdown.com/js/battle-dex-data.js');
+require('../play.pokemonshowdown.com/js/battle-dex.js');
+require('../play.pokemonshowdown.com/js/battle-tooltips.js');
 
 describe('EV Guesser', () => {
 

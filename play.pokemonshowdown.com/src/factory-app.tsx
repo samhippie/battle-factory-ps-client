@@ -21,7 +21,7 @@ import { Dex, toID } from './battle-dex';
 import { BattleLog } from './battle-log';
 import { BattleSound } from './battle-sound';
 import { BattleTextParser } from './battle-text-parser';
-import { ModifiableValue, type BattleTooltips } from './battle-tooltips';
+import { ModifiableValue } from './battle-tooltips';
 import preact from '../js/lib/preact';
 
 /*********************************************************
@@ -229,7 +229,7 @@ class BattleFrame extends preact.Component<{ onMount: (frame: HTMLElement) => vo
 		return false;
 	}
 	override componentDidMount() {
-		this.props.onMount(this.base as HTMLElement);
+		this.props.onMount(this.base!);
 	}
 	override render() {
 		return <div class="factory-battle-frame">
@@ -491,8 +491,10 @@ class FactoryApp extends preact.Component {
 		const className = `${props.disabled ? 'disabled ' : ''}has-tooltip`;
 		const style = props.disabled === 'fade' ? 'opacity: 0.5' : '';
 		if (!pokemon) {
-			return <button class={className} aria-disabled={!!props.disabled} style={style} data-tooltip={props.tooltip}
-				onClick={onClick}>(empty slot)</button>;
+			return <button
+				class={className} aria-disabled={!!props.disabled} style={style} data-tooltip={props.tooltip}
+				onClick={onClick}
+			>(empty slot)</button>;
 		}
 		let hpColorClass;
 		switch (BattleScene.getHPColor(pokemon as any)) {
@@ -500,8 +502,10 @@ class FactoryApp extends preact.Component {
 		case 'r': hpColorClass = 'hpbar hpbar-red'; break;
 		default: hpColorClass = 'hpbar'; break;
 		}
-		return <button class={className} aria-disabled={!!props.disabled} style={style} data-tooltip={props.tooltip}
-			onClick={onClick}>
+		return <button
+			class={className} aria-disabled={!!props.disabled} style={style} data-tooltip={props.tooltip}
+			onClick={onClick}
+		>
 			<PokemonIcon pokemon={pokemon} />
 			{pokemon.name}
 			{!props.noHPBar && !pokemon.fainted && <span class={hpColorClass}>
@@ -532,7 +536,7 @@ class FactoryApp extends preact.Component {
 		const pokemonIndex = choices.index();
 		const serverPokemon = choices.request.side!.pokemon[pokemonIndex];
 		const valueTracker = new ModifiableValue(battle, battle.nearSide.active[pokemonIndex]!, serverPokemon);
-		const tooltips = (battle.scene as BattleScene).tooltips as BattleTooltips;
+		const tooltips = (battle.scene as BattleScene).tooltips;
 		const special = choices.moveSpecial(choices.current);
 		return active.moves.map((moveData, i) => {
 			const move = battle.dex.moves.get(moveData.name);
@@ -591,7 +595,9 @@ class FactoryApp extends preact.Component {
 		</>;
 	}
 
-	renderSwitchMenu(request: BattleMoveRequest | BattleSwitchRequest, choices: BattleChoiceBuilder, ignoreTrapping = false) {
+	renderSwitchMenu(
+		request: BattleMoveRequest | BattleSwitchRequest, choices: BattleChoiceBuilder, ignoreTrapping = false
+	) {
 		const numActive = choices.requestLength();
 		const maybeTrapped = !ignoreTrapping && choices.currentMoveRequest()?.maybeTrapped;
 		const trapped = !ignoreTrapping && !maybeTrapped && choices.currentMoveRequest()?.trapped;
@@ -885,14 +891,18 @@ class FactoryApp extends preact.Component {
 					return <SetCard set={set} selected={picked} badge={picked ? `#${pickIndex + 1}` : ''}>
 						{picked ?
 							<button class="button" onClick={() => this.action('toggleRental', i)}>Return</button> :
-							<button class="button" disabled={run.picks.length >= teamSize}
-								onClick={() => this.action('toggleRental', i)}>Rent</button>}
+							<button
+								class="button" disabled={run.picks.length >= teamSize}
+								onClick={() => this.action('toggleRental', i)}
+							>Rent</button>}
 					</SetCard>;
 				})}
 			</div>
 			<p>
-				<button class="button factory-primary" disabled={run.picks.length !== teamSize}
-					onClick={() => this.action('confirmTeam')}>
+				<button
+					class="button factory-primary" disabled={run.picks.length !== teamSize}
+					onClick={() => this.action('confirmTeam')}
+				>
 					Confirm team ({run.picks.length}/{teamSize})
 				</button>
 			</p>
@@ -928,9 +938,11 @@ class FactoryApp extends preact.Component {
 				<button class="button factory-primary" onClick={() => this.action('startBattle')}>
 					{trainer.isHead ? 'Challenge the Factory Head!' : 'Battle!'}
 				</button> {}
-				<button class="button" onClick={() => {
-					if (confirm(`Give up this challenge? Your streak of ${run.wins} will be recorded.`)) this.action('abandon');
-				}}>Give up</button>
+				<button
+					class="button" onClick={() => {
+						if (confirm(`Give up this challenge? Your streak of ${run.wins} will be recorded.`)) this.action('abandon');
+					}}
+				>Give up</button>
 			</p>
 		</div>;
 	}

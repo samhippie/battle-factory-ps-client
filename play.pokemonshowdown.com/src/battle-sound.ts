@@ -1,4 +1,4 @@
-import { Config, PS } from "./client-main";
+import { Config } from './client-config';
 
 export class BattleBGM {
 	/**
@@ -181,14 +181,3 @@ export const BattleSound = new class {
 		this.effectVolume = this.loudnessPercentToAmplitudePercent(effectVolume);
 	}
 };
-
-if (typeof PS === 'object') {
-	PS.prefs.subscribeAndRun(key => {
-		if (!key || key === 'musicvolume' || key === 'effectvolume' || key === 'mute') {
-			BattleSound.effectVolume = PS.prefs.effectvolume;
-			BattleSound.bgmVolume = PS.prefs.musicvolume;
-			BattleSound.muted = PS.prefs.mute;
-			BattleBGM.update();
-		}
-	});
-}

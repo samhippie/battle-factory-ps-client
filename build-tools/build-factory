@@ -69,7 +69,7 @@ process.stdout.write("Building data... ");
 	write('typechart.js', `exports.BattleTypeChart = ${es3stringify(data('typechart').TypeChart)};`);
 	write('aliases.js', `exports.BattleAliases = ${es3stringify(data('aliases').Aliases)};`);
 	write('text/en.js', `exports.BattleText = exports.BattleText || {};\n` +
-		`exports.BattleText["en"] = ${es3stringify(Dex.loadTextData('en'))};`);
+	`exports.BattleText["en"] = ${es3stringify(Dex.loadTextData('en'))};`);
 }
 console.log("DONE");
 

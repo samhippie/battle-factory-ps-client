@@ -18,8 +18,7 @@ import type { BattleScene } from './battle-animations';
 import { Dex, TL, toID, toRoomid, toUserid, type ID } from './battle-dex';
 import { Teams } from './battle-teams';
 import { BattleTextParser, type Args, type KWArgs } from './battle-text-parser';
-import { Net } from './client-connection'; // optional
-import { Config } from './client-main';
+import { Config } from './client-config';
 
 // Caja
 declare const html4: any;
@@ -1873,11 +1872,4 @@ export function eHTML(strings: TemplateStringsArray | string[], ...args: any) {
 		buf += strings[++i];
 	}
 	return buf;
-}
-
-if (window.Net) {
-	Net(`/config/colors.json?${Math.random()}`).get().then(response => {
-		const data = JSON.parse(response);
-		Object.assign(Config.customcolors, data);
-	}).catch(() => {});
 }

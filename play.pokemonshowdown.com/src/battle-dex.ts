@@ -25,7 +25,7 @@ import {
 } from "./battle-dex-data";
 import type * as DexData from "./battle-dex-data";
 import type { Teams } from "./battle-teams";
-import { Config } from "./client-main";
+import { Config } from './client-config';
 import { BattleLog } from "./battle-log";
 
 export declare namespace Dex {
