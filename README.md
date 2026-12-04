@@ -34,6 +34,20 @@ and open http://localhost:8080/. (Plain `python -m http.server` can serve
 
 `npm test` builds, type-checks, lints and runs the tests.
 
+Publishing
+------------------------------------------------------------------------
+
+The site is served by GitHub Pages from https://github.com/samhippie/battle-factory
+at https://samhippie.github.io/battle-factory/. Commit your changes in both
+repos and push them to the forks (so the published source matches the site),
+then:
+
+    node build-tools/deploy --push
+
+It builds, copies the site into a checkout of that repo in `../battle-factory`
+(cloning it if needed), commits and pushes. Leave out `--push` to look at the
+commit first.
+
 License
 ------------------------------------------------------------------------
 

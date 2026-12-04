@@ -16,6 +16,7 @@ export default configure([
 			'*.mjs', // look mom I'm linting myself!
 			'build-tools/*.js',
 			'build-tools/update',
+			'build-tools/deploy',
 			'build-tools/build-*',
 			'test/run',
 		],
