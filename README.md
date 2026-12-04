@@ -25,12 +25,12 @@ This builds `../pokemon-showdown`, writes the game data and the worker
 bundle, compiles `src/` and writes `play.pokemonshowdown.com/index.html`.
 `node build compile` skips the data and worker step.
 
-Web workers don't run from `file://`, so serve the folder over HTTP, for
-example:
+Web workers don't run from `file://`, so serve the folder over HTTP:
 
-    python -m http.server 8080 --bind 127.0.0.1 --directory play.pokemonshowdown.com
+    python build-tools/serve.py
 
-and open http://127.0.0.1:8080/.
+and open http://localhost:8080/. (Plain `python -m http.server` can serve
+`.js` as `text/plain` on Windows, which Firefox won't run as a worker.)
 
 `npm test` builds, type-checks, lints and runs the tests.
 
