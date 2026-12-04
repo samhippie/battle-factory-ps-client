@@ -26,6 +26,11 @@ if (!fs.existsSync(`${SERVER}/factory/worker.ts`)) {
 	process.exit(1);
 }
 
+if (!fs.existsSync(`${SERVER}/node_modules/esbuild`)) {
+	console.log("Installing the simulator's dependencies...");
+	child_process.execSync('npm install', { cwd: SERVER, stdio: 'inherit' });
+}
+
 process.stdout.write("Building the simulator... ");
 child_process.execSync('node build', { cwd: SERVER, stdio: ['ignore', 'ignore', 'inherit'] });
 console.log("DONE");
