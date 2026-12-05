@@ -269,17 +269,19 @@ body {
 	width: auto;
 	padding: 4px 0;
 }
-/* sized by the grid, not its contents, so a long log scrolls instead of stretching the page */
+/*
+ * A fixed height, as on Showdown: if the log resized with the controls, the browser would nudge its
+ * scroll position and the log would stop following new messages.
+ */
 .factory-battle-frame .battle-log {
 	grid-column: 2;
 	grid-row: 1 / span 2;
+	align-self: start;
 	position: relative;
 	top: auto;
 	left: auto;
 	right: auto;
-	height: auto;
-	min-height: 362px;
-	contain: size;
+	height: 642px;
 	overflow-y: auto;
 }
 @container factory-battle (max-width: 880px) {
@@ -290,8 +292,6 @@ body {
 	.factory-battle-frame .battle-log {
 		grid-column: 1;
 		grid-row: 3;
-		contain: none;
-		min-height: 0;
 		height: 220px;
 	}
 }
